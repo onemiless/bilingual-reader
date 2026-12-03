@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "双语阅读",
-  "version": "1.8",
+  "version": "1.9",
   "permissions": [
     "storage"
   ],

@@ -35,6 +35,7 @@
     }
     return background > 0.179 ? "#000" : "#fff";
   }
+  const incoming = new Map();
   const rendered = new Map();
   const translations = new Map();
   let generation = 0, running = false;
@@ -48,6 +49,11 @@
     progress = "";
   }
   extension.runtime.onMessage.addListener((msg,sender,respond) => {
+    if (msg.action === "paragraph") {
+      incoming.get(msg.batchId)?.(msg.index,msg.text);
+      respond(true);
+      return;
+    }
     if (!["toggle","state","restore"].includes(msg.action)) return;
     if (msg.action === "restore") restore();
     if (msg.action === "toggle") {
@@ -130,7 +136,32 @@
 
       let done = 0;
       let next = 0;
+      function display(source,original,text) {
+        if (!source.isConnected || text.trim() === original.trim()) return;
+        const previous = rendered.get(source);
+        if (previous?.isConnected && previous.textContent === text) return;
+        previous?.remove();
+        const node = source.ownerDocument.createElement("span");
+        node.lang = toLang;
+        node.translate = false;
+        node.style.cssText = "display:block!important;float:none!important;position:static!important;margin:.18em 0 .45em;padding-inline-start:.7em;border-inline-start:2px solid #71988a;white-space:pre-line;font:inherit";
+        node.textContent = text;
+        // Keep a translation in the original cell, list item or layout column.
+        let anchor = anchors.get(source);
+        if (source.nodeType === 1 && anchor && source.contains(anchor) && anchor !== source) {
+          while (anchor.parentNode !== source) anchor = anchor.parentNode;
+          anchor.after(node);
+        } else if (source.nodeType === 1) {
+          source.append(node);
+        } else {
+          source.after(node);
+        }
+        node.style.setProperty("color",translationColor(source,node),"important");
+        node.style.setProperty("-webkit-text-fill-color","currentColor","important");
+        rendered.set(source,node);
+      }
       async function requestBatch() {
+        const start = next;
         const batch = [];
         let size = 0;
         for (const [,text] of targets.slice(next,next+(next === 0 ? 4 : 20))) {
@@ -147,9 +178,28 @@
         const results = new Map(batch.map(text => [text,translations.get(keyFor(text))]));
         const missing = [...results.keys()].filter(text => results.get(text) === undefined);
         if (missing.length) {
-          const reply = await extension.runtime.sendMessage({action:"translate",parts:missing,provider,model,source:"auto",target:toLang})
+          const batchId = provider === "chatgpt" ? null : run+"-"+start;
+          const previewed = new Set();
+          if (batchId) incoming.set(batchId,(index,text) => {
+            if (generation !== run) return;
+            const original = missing[index];
+            batch.forEach((item,i) => {
+              if (item !== original) return;
+              const [source] = targets[start+i];
+              display(source,original,text);
+              if (rendered.has(source)) previewed.add(source);
+            });
+          });
+          const reply = await extension.runtime.sendMessage({action:"translate",parts:missing,provider,model,source:"auto",target:toLang,...(batchId && {batchId})})
             .catch(error => ({error:error.message}));
-          if (reply.error) return reply;
+          incoming.delete(batchId);
+          if (reply.error) {
+            if (generation === run) for (const source of previewed) {
+              rendered.get(source)?.remove();
+              rendered.delete(source);
+            }
+            return reply;
+          }
           missing.forEach((original,i) => {
             results.set(original,reply.translations[i]);
             const key = keyFor(original);
@@ -169,26 +219,7 @@
           for (const text of reply.translations) {
             const [source,original] = targets[index++];
             done++;
-            if (!source.isConnected || text.trim() === original.trim()) continue;
-            rendered.get(source)?.remove();
-            const node = source.ownerDocument.createElement("span");
-            node.lang = toLang;
-            node.translate = false;
-            node.style.cssText = "display:block!important;float:none!important;position:static!important;margin:.18em 0 .45em;padding-inline-start:.7em;border-inline-start:2px solid #71988a;white-space:pre-line;font:inherit";
-            node.textContent = text;
-            // Keep a translation in the original cell, list item or layout column.
-            let anchor = anchors.get(source);
-            if (source.nodeType === 1 && anchor && source.contains(anchor) && anchor !== source) {
-              while (anchor.parentNode !== source) anchor = anchor.parentNode;
-              anchor.after(node);
-            } else if (source.nodeType === 1) {
-              source.append(node);
-            } else {
-              source.after(node);
-            }
-            node.style.setProperty("color",translationColor(source,node),"important");
-            node.style.setProperty("-webkit-text-fill-color","currentColor","important");
-            rendered.set(source,node);
+            display(source,original,text);
           }
         }
       }

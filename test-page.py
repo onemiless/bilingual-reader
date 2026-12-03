@@ -97,4 +97,17 @@ with sync_playwright() as p:
     popup = open_popup()
     popup.get_by_role("button",name="恢复原文").click()
     assert page.locator("main [translate=no],button,select").count() == 0
+    page.evaluate("""() => {
+      document.querySelector("main").innerHTML="<p>First paragraph</p><p>Second paragraph</p>";
+      browser.runtime.sendMessage=({batchId})=>new Promise(resolve=>{
+        receive({action:"paragraph",batchId,index:0,text:"第一段"},{},()=>{});
+        window.finishBatch=()=>resolve({translations:["第一段","第二段"]});
+      });
+    }""")
+    popup.get_by_role("button",name="翻译",exact=True).click()
+    page.get_by_text("第一段",exact=True).wait_for()
+    assert page.locator("main [translate=no]").count() == 1
+    page.evaluate("finishBatch()")
+    page.get_by_text("第二段",exact=True).wait_for()
+    assert page.locator("main [translate=no]").count() == 2
     browser.close()
