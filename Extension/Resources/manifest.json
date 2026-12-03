@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "双语阅读",
+  "version": "1.5",
+  "permissions": [
+    "storage"
+  ],
+  "description": "在网页内用 ChatGPT 或 DeepSeek 翻译正文和选区。",
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "翻译或恢复原文"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApOjpnIb9RD5pS2MhZmZESUuejohfvxkPd+y0VHNwDb9VzL/tTAsQPqvA15YJbOqVhDfWnppEJZlb/EHesWLJowhcN74k4t+QDfxeqKWEuIRFCAUE4FojNVbpKw1iMEKF8XdQrPcUoavi6Czsu7vTHtXD0PQiKrt4eSkwL/vt+iCRNMEZTfaOwdRS4a9Ksyd8dMbZqzI2OHBDc+Ue00Uu0+GQuhRRuqOhfqnPTNejPT1/81raVoOZYq1uaMjXiiAE+q1VRVIvlittfr8gKut9G84Q/tTmwG4doaoH5FK8E/vVEMW+4RB4Vx86pR3DLVy8xWvelmLdnp4U2f/N+TS1YQIDAQAB"
+}

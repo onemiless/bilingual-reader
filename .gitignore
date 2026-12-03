@@ -1,0 +1,8 @@
+.DS_Store
+*.app/
+Release/
+DerivedData/
+xcuserdata/
+__pycache__/
+.env
+.env.*
