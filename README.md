@@ -1,19 +1,16 @@
 # 双语阅读 · Bilingual Reader
 
-macOS 上的 Safari 和 Chrome 网页双语翻译。点击页面内的「翻译」后，译文显示在原文下方。默认自动识别原文并译为简体中文，支持选区翻译和切换语言。
+macOS 上的 Safari 和 Chrome 网页双语翻译。在浏览器顶部「双语阅读」插件弹窗点击「翻译」后，译文显示在原文下方。默认自动识别原文并译为简体中文，支持选区翻译和切换语言。
 
 ## 安装
 
-1. 在 Mac 上安装 Node.js 24，使用 Node.js 官方安装包或 Homebrew。用 Xcode 打开 `SafariBilingual.xcodeproj`，为应用和扩展选择自己的开发团队，构建并运行 SafariBilingual。两个浏览器共用这个本机应用，翻译时请保持应用运行。
-2. **Safari**：在应用里点「打开 Safari 扩展设置」，启用「双语阅读」并允许访问目标网站。
-3. **Chrome**：打开 `chrome://extensions`，启用开发者模式，点击「加载已解压的扩展程序」，选择仓库里的 `Extension/Resources` 文件夹。刷新已有网页。
+1. **Safari**：用 Xcode 打开 `SafariBilingual.xcodeproj`，为两个目标选择自己的开发团队，构建并安装应用。在 Safari 的扩展设置启用「双语阅读」，允许访问目标网页和所选供应商。
+2. **Chrome**：在 `chrome://extensions` 启用开发者模式，点「加载已解压的扩展程序」，选择 `Extension/Resources`，刷新网页。
 
 ## 供应商
 
-- **OpenAI API**（默认）：在本机应用保存已关联赠送额度的 API 组织的项目密钥。赠送额度用完后可能使用购买余额，详见[官方额度说明](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions)。
-- **ChatGPT**：在本机应用中点「使用 ChatGPT 登录」，按官方授权页面提示允许使用订阅额度。
-- **DeepSeek**：在本机应用中填写并保存 DeepSeek API Key，通过 DeepSeek API 账户计费。
-- 在网页点「供应商与模型」选择服务。浏览器扩展将待译文字交给本机应用，本机应用再向所选供应商发出请求。密钥及登录凭据保存在用户的 Mac 上。
+- **OpenAI API、DeepSeek**：打开插件弹窗的「供应商与模型 → API 密钥」，在扩展设置页输入个人项目密钥。每个浏览器单独保存。扩展后台直接访问所选供应商，可退出 Mac 应用。OpenAI 赠送额度用完后可能使用付费余额。
+- **ChatGPT 订阅登录**：在 Mac 上安装 Node.js 24，打开双语阅读应用并使用 ChatGPT 登录。这种模式通过本机服务完成授权和翻译，使用期间需保持应用运行。
 
 ## 源码和验证
 

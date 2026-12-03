@@ -7,9 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		027EB31D7BC3926FDB47D5DD /* options.html in Resources */ = {isa = PBXBuildFile; fileRef = 00128808E7474B98F58BDF11 /* options.html */; };
 		13CD240D4E3345488D70D232 /* THIRD_PARTY_NOTICES.md in Resources */ = {isa = PBXBuildFile; fileRef = 26F1EFF81A7DFA07375B0EAF /* THIRD_PARTY_NOTICES.md */; };
 		31D2D59D4A2219B66903C55C /* Main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0EBC5BCC15D6C93B43D7D2 /* Main.swift */; };
+		5EF471D5842F720AACB1CA8E /* options.js in Resources */ = {isa = PBXBuildFile; fileRef = AAA78437C0032236233A4C96 /* options.js */; };
 		730D89E211DE56DC4602CDBC /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 42D0046790C7DB7737333D2C /* LICENSE */; };
+		77D41291E12913D4B81B058C /* popup.html in Resources */ = {isa = PBXBuildFile; fileRef = 80D90A1B722996AB152EFCEF /* popup.html */; };
+		8B00D29BDC641BB0F2AD56D8 /* popup.js in Resources */ = {isa = PBXBuildFile; fileRef = 4A31E7048C7BC7CE3FDEFB2C /* popup.js */; };
 		960F0C26FC8C8E61470D1BBA /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = 1688F8DEEA97426C06164309 /* background.js */; };
 		9CF420F5A39D6995660ADC01 /* siwc.cjs in Resources */ = {isa = PBXBuildFile; fileRef = 86426673F3060A0C9B0733C4 /* siwc.cjs */; };
 		AA410EFAD6C81C786B35B2FD /* bridge.cjs in Resources */ = {isa = PBXBuildFile; fileRef = 58DC8E0E4A06D56F8352B9E1 /* bridge.cjs */; };
@@ -17,6 +21,7 @@
 		D219DC62E4B8A6EE2B9BDBC6 /* Handler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5870516916174A078BCD34A7 /* Handler.swift */; };
 		F4FE2136411C0CD2C91B13BA /* Translator.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A517F883A037D69490106A79 /* Translator.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		F599EB678101454413647EC7 /* page.js in Resources */ = {isa = PBXBuildFile; fileRef = B5EE3A682AC94785DCB3719F /* page.js */; };
+		FE739D0F7CD2BFBA1636736A /* keys.js in Resources */ = {isa = PBXBuildFile; fileRef = 03FB1B0AFFE4D1DE51CB490E /* keys.js */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -44,16 +49,21 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		00128808E7474B98F58BDF11 /* options.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = options.html; sourceTree = "<group>"; };
+		03FB1B0AFFE4D1DE51CB490E /* keys.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = keys.js; sourceTree = "<group>"; };
 		1688F8DEEA97426C06164309 /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = background.js; sourceTree = "<group>"; };
 		25EC01C9CE13BB7790BAA8CB /* SafariBilingual.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SafariBilingual.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		26F1EFF81A7DFA07375B0EAF /* THIRD_PARTY_NOTICES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = THIRD_PARTY_NOTICES.md; sourceTree = "<group>"; };
 		42D0046790C7DB7737333D2C /* LICENSE */ = {isa = PBXFileReference; path = LICENSE; sourceTree = "<group>"; };
+		4A31E7048C7BC7CE3FDEFB2C /* popup.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = popup.js; sourceTree = "<group>"; };
 		5870516916174A078BCD34A7 /* Handler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Handler.swift; sourceTree = "<group>"; };
 		58DC8E0E4A06D56F8352B9E1 /* bridge.cjs */ = {isa = PBXFileReference; path = bridge.cjs; sourceTree = "<group>"; };
 		5C0EBC5BCC15D6C93B43D7D2 /* Main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Main.swift; sourceTree = "<group>"; };
 		71920E5013543F25D6FACFA4 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = manifest.json; sourceTree = "<group>"; };
+		80D90A1B722996AB152EFCEF /* popup.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = popup.html; sourceTree = "<group>"; };
 		86426673F3060A0C9B0733C4 /* siwc.cjs */ = {isa = PBXFileReference; path = siwc.cjs; sourceTree = "<group>"; };
 		A517F883A037D69490106A79 /* Translator.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Translator.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AAA78437C0032236233A4C96 /* options.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = options.js; sourceTree = "<group>"; };
 		B5EE3A682AC94785DCB3719F /* page.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = page.js; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -80,8 +90,13 @@
 			isa = PBXGroup;
 			children = (
 				1688F8DEEA97426C06164309 /* background.js */,
+				03FB1B0AFFE4D1DE51CB490E /* keys.js */,
 				71920E5013543F25D6FACFA4 /* manifest.json */,
+				00128808E7474B98F58BDF11 /* options.html */,
+				AAA78437C0032236233A4C96 /* options.js */,
 				B5EE3A682AC94785DCB3719F /* page.js */,
+				80D90A1B722996AB152EFCEF /* popup.html */,
+				4A31E7048C7BC7CE3FDEFB2C /* popup.js */,
 			);
 			name = Resources;
 			path = Extension/Resources;
@@ -201,8 +216,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				960F0C26FC8C8E61470D1BBA /* background.js in Resources */,
+				FE739D0F7CD2BFBA1636736A /* keys.js in Resources */,
 				C0B582F08DD410DF4E0AA666 /* manifest.json in Resources */,
+				027EB31D7BC3926FDB47D5DD /* options.html in Resources */,
+				5EF471D5842F720AACB1CA8E /* options.js in Resources */,
 				F599EB678101454413647EC7 /* page.js in Resources */,
+				77D41291E12913D4B81B058C /* popup.html in Resources */,
+				8B00D29BDC641BB0F2AD56D8 /* popup.js in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -283,7 +303,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 13;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -296,7 +316,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.6.1;
+				MARKETING_VERSION = 1.8;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -390,7 +410,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 13;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -409,7 +429,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.6.1;
+				MARKETING_VERSION = 1.8;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

@@ -64,8 +64,6 @@ final class Service: ObservableObject {
 
 @main struct BilingualApp: App {
     @StateObject private var service = Service()
-    @State private var apiKey = ""
-    @State private var keyProvider = "openai"
     var body: some Scene {
         WindowGroup("双语阅读") {
             VStack(alignment: .leading, spacing: 14) {
@@ -74,18 +72,7 @@ final class Service: ObservableObject {
                     Button("使用 ChatGPT 登录") { service.send("login") }
                     Button("断开连接") { service.send("logout") }
                 }
-                HStack {
-                    Picker("密钥", selection: $keyProvider) {
-                        Text("OpenAI").tag("openai")
-                        Text("DeepSeek").tag("deepseek")
-                    }.onChange(of: keyProvider) { _ in apiKey = "" }
-                    SecureField("API Key", text: $apiKey)
-                    Button("保存密钥") {
-                        service.send(keyProvider + "-key " + apiKey.trimmingCharacters(in: .whitespacesAndNewlines))
-                        apiKey = ""
-                    }.disabled(apiKey.isEmpty || apiKey.contains(where: { $0.isNewline }))
-                }
-                Text("保持本应用运行。在允许访问的网站点击右下角的「翻译」，或先选中文字。在网页「供应商与模型」中选供应商。OpenAI API 使用密钥所属组织的额度；赠送额度用完后可能继续使用付费余额。")
+                Text("OpenAI API 和 DeepSeek 可在扩展中独立翻译。在插件弹窗「供应商与模型 → API 密钥」中设置。使用 ChatGPT 订阅登录时，请保持本应用运行。")
                 Button("打开 Safari 扩展设置") {
                     SFSafariApplication.showPreferencesForExtension(withIdentifier: "local.mile.SafariBilingual.Translator")
                 }

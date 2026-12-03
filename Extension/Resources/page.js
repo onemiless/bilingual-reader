@@ -1,90 +1,6 @@
 (() => {
   const extension = globalThis.browser ?? globalThis.chrome;
-  const host = document.createElement("div");
-  host.style.cssText = "all:initial!important;position:fixed!important;right:16px!important;bottom:14vh!important;z-index:2147483647!important";
-  const ui = host.attachShadow({mode:"closed"});
-  ui.innerHTML = `<style>div{display:grid;justify-items:end;gap:5px;font:14px system-ui}button{font:inherit;padding:7px 12px;border:1px solid #72938d;border-radius:20px;background:#184d45;color:white;cursor:pointer}small:not(:empty){max-width:230px;background:white;color:#183c35;padding:6px;border-radius:6px}</style><div><button type="button">翻译</button><button id="languages" type="button" aria-expanded="false">语言</button><fieldset hidden><legend>翻译语言</legend><label>译文 <select id="to"></select></label></fieldset><button id="models" type="button">供应商与模型</button><select id="provider" aria-label="翻译供应商" hidden><option value="openai">OpenAI API</option><option value="chatgpt">ChatGPT 订阅</option><option value="deepseek">DeepSeek API</option></select><select id="model" aria-label="翻译模型" hidden></select><small role="status"></small></div>`;
-  document.documentElement.append(host);
-  const button = ui.querySelector("button"), status = ui.querySelector("small");
-  const picker = ui.querySelector("#model");
-  const to = ui.querySelector("#to");
-  const languages = {en:"英语","zh-CN":"简体中文","zh-TW":"繁体中文",ja:"日语",ko:"韩语",fr:"法语",de:"德语",es:"西班牙语",it:"意大利语",pt:"葡萄牙语",ru:"俄语"};
-  for (const [code,label] of Object.entries(languages)) {
-    to.add(new Option(label,code));
-  }
-  const languageButton = ui.querySelector("#languages");
-  function showTarget(target) {
-    to.value = target;
-    languageButton.textContent =  "自动识别 → "+languages[target];
-  }
-  const loadPair = async () => {
-    const {target = "zh-CN"} = await extension.storage.local.get("target");
-    showTarget(target);
-  };
-  loadPair();
-  languageButton.onclick = async () => {
-    await loadPair();
-    const panel = ui.querySelector("fieldset");
-    panel.hidden = !panel.hidden;
-    languageButton.setAttribute("aria-expanded",String(!panel.hidden));
-  };
-  to.onchange = async () => {
-    await extension.storage.local.set({target:to.value});
-    showTarget(to.value);
-    ui.querySelector("fieldset").hidden = true;
-    languageButton.setAttribute("aria-expanded","false");
-    if (running || rendered.size) {
-      ++generation;
-      running = false;
-      for (const node of rendered.values()) node.remove();
-      rendered.clear();
-      update();
-    }
-    status.textContent = "已保存语言，点击翻译生效";
-  };
-  const providerPicker = ui.querySelector("#provider");
-  const modelsButton = ui.querySelector("#models");
   const modelKeys = {openai:"openaiModel",chatgpt:"model",deepseek:"deepseekModel"};
-  function closeModels() {
-    providerPicker.hidden = picker.hidden = true;
-    modelsButton.setAttribute("aria-expanded","false");
-    status.textContent = "";
-  }
-  async function showModels() {
-    const provider = providerPicker.value;
-    picker.hidden = true;
-    try {
-      status.textContent = "正在读取模型…";
-      const reply = await extension.runtime.sendMessage({action:"models",provider});
-      if (providerPicker.hidden || providerPicker.value !== provider) return;
-      if (reply.error) throw Error(reply.error);
-      if (!reply.models.length) throw Error("当前账号没有可用模型。");
-      picker.replaceChildren(new Option("自动选择", ""), ...reply.models.map(m => new Option(m.displayName || m.slug, m.slug)));
-      const key = modelKeys[provider];
-      const saved = await extension.storage.local.get(key);
-      picker.value = reply.models.some(m => m.slug === saved[key]) ? saved[key] : "";
-      picker.hidden = false;
-      status.textContent = "";
-    } catch (e) {status.textContent = e.message;}
-  }
-  modelsButton.onclick = async event => {
-    if (!event.isTrusted) return;
-    if (!providerPicker.hidden) { closeModels(); return; }
-    const {provider = "openai"} = await extension.storage.local.get("provider");
-    providerPicker.value = provider;
-    providerPicker.hidden = false;
-    modelsButton.setAttribute("aria-expanded","true");
-    await showModels();
-  };
-  providerPicker.onchange = async () => {
-    await extension.storage.local.set({provider:providerPicker.value});
-    closeModels();
-  };
-  picker.onchange = async () => {
-    const key = modelKeys[providerPicker.value];
-    await extension.storage.local.set({[key]:picker.value});
-    closeModels();
-  };
   const swatch = document.createElement("canvas");
   swatch.width = swatch.height = 1;
   const brush = swatch.getContext("2d", {willReadFrequently:true});
@@ -123,31 +39,43 @@
   const translations = new Map();
   let generation = 0, running = false;
   const selectionText = () => window.getSelection()?.toString().trim();
-  function update() {
-    button.textContent = running ? "停止翻译" : selectionText() ? "翻译选区" : rendered.size ? "恢复原文" : "翻译";
+  let progress = "";
+  function restore() {
+    ++generation;
+    running = false;
+    for (const node of rendered.values()) node.remove();
+    rendered.clear();
+    progress = "";
   }
-  document.addEventListener("selectionchange",update);
-  button.onmousedown = event => event.preventDefault();
-  button.onclick = event => { if (event.isTrusted) toggle(); };
-  extension.runtime.onMessage.addListener(msg => { if (msg.action === "toggle") toggle(); });
-
-  async function toggle() {
-    const run = ++generation;
-    if (running || (!selectionText() && rendered.size)) {
-      running = false;
-      for (const node of rendered.values()) node.remove();
-      rendered.clear();
-      status.textContent = "";
-      update();
-      return;
+  extension.runtime.onMessage.addListener((msg,sender,respond) => {
+    if (!["toggle","state","restore"].includes(msg.action)) return;
+    if (msg.action === "restore") restore();
+    if (msg.action === "toggle") {
+      if (running || (!selectionText() && rendered.size)) restore();
+      else translate().catch(error => {progress = error.message; running = false;});
     }
+    const label = running ? "停止翻译" : selectionText() ? "翻译选区" : rendered.size ? "恢复原文" : "翻译";
+    respond({label,progress,running});
+  });
+
+  async function translate() {
+    const run = ++generation;
     const targets = [];
+    const anchors = new Map();
     const selection = window.getSelection();
     const excluded = "input,textarea,form,[translate=no],.notranslate,pre,[hidden],[contenteditable]:not([contenteditable=false])";
     if (selectionText()) {
-      const parent = selection.getRangeAt(0).commonAncestorContainer;
+      const range = selection.getRangeAt(0);
+      const parent = range.commonAncestorContainer;
       const el = parent.nodeType === 1 ? parent : parent.parentElement;
-      if (el && !el.closest(excluded)) targets.push([el.closest("p,li,blockquote") || el,selectionText()]);
+      if (el && !el.closest(excluded)) {
+        const end = range.endContainer;
+        const last = end.nodeType === 1 ? end.childNodes[Math.max(0,range.endOffset-1)] || end : end;
+        const lastElement = last.nodeType === 1 ? last : last.parentElement;
+        const source = lastElement.closest("p,li,td,th,blockquote,h1,h2,h3,h4,h5,h6") || lastElement;
+        targets.push([source,selectionText()]);
+        anchors.set(source,last);
+      }
     } else {
       const groups = new Map();
       const prose = new Set();
@@ -155,7 +83,7 @@
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
           acceptNode(node) {
             if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
-            if (node === host || node.matches(excluded+",script,style,noscript,template,select,button,svg,canvas,[aria-hidden=true]") ||
+            if (node.matches(excluded+",script,style,noscript,template,select,button,svg,canvas,[aria-hidden=true]") ||
                 getComputedStyle(node).display === "none") return NodeFilter.FILTER_REJECT;
             return NodeFilter.FILTER_ACCEPT;
           }
@@ -178,6 +106,7 @@
           // Keep loose text at its own position instead of placing a translation after the entire body.
           const source = block === root || block === node.ownerDocument.body ? node : block;
           if (node.textContent.trim() && !el.closest("code")) prose.add(source);
+          if (node.textContent.trim()) anchors.set(source,node);
           groups.set(source,(groups.get(source) || "") + node.textContent);
         }
       }
@@ -191,14 +120,14 @@
     }
     const order = new Map(targets.map(item => [item,priority(item)]));
     targets.sort((a,b) => order.get(a)-order.get(b));
-    if (!targets.length) { status.textContent = "没有可翻译的文字"; return; }
+    if (!targets.length) { progress = "没有可翻译的文字"; return; }
     running = true;
-    update();
+
     try {
       const settings = await extension.storage.local.get(["provider",...Object.values(modelKeys),"target"]);
       const {provider = "openai",target:toLang = "zh-CN"} = settings;
       const model = settings[modelKeys[provider]] || "";
-      showTarget(toLang);
+
       let done = 0;
       let next = 0;
       async function requestBatch() {
@@ -233,7 +162,7 @@
       async function translateBatches() {
         while (next < targets.length && run === generation) {
           let index = next;
-          status.textContent = `正在翻译 · ${done}/${targets.length}`;
+          progress = `正在翻译 · ${done}/${targets.length}`;
           const reply = await requestBatch();
           if (run !== generation) return;
           if (reply.error) throw Error(reply.error);
@@ -242,12 +171,21 @@
             done++;
             if (!source.isConnected || text.trim() === original.trim()) continue;
             rendered.get(source)?.remove();
-            const node = document.createElement("div");
+            const node = source.ownerDocument.createElement("span");
             node.lang = toLang;
             node.translate = false;
-            node.style.cssText = "margin:.35em 0 .8em;padding-inline-start:.7em;border-inline-start:2px solid #71988a;white-space:pre-line;font:inherit";
+            node.style.cssText = "display:block!important;float:none!important;position:static!important;margin:.18em 0 .45em;padding-inline-start:.7em;border-inline-start:2px solid #71988a;white-space:pre-line;font:inherit";
             node.textContent = text;
-            source.after(node);
+            // Keep a translation in the original cell, list item or layout column.
+            let anchor = anchors.get(source);
+            if (source.nodeType === 1 && anchor && source.contains(anchor) && anchor !== source) {
+              while (anchor.parentNode !== source) anchor = anchor.parentNode;
+              anchor.after(node);
+            } else if (source.nodeType === 1) {
+              source.append(node);
+            } else {
+              source.after(node);
+            }
             node.style.setProperty("color",translationColor(source,node),"important");
             node.style.setProperty("-webkit-text-fill-color","currentColor","important");
             rendered.set(source,node);
@@ -255,8 +193,8 @@
         }
       }
       await Promise.all([translateBatches(),translateBatches()]);
-      if (run === generation) status.textContent = "";
-    } catch (e) { if (run === generation) { ++generation; running = false; update(); status.textContent = e.message; } }
-    finally { if (run === generation) { running = false; update(); } }
+      if (run === generation) progress = "";
+    } catch (e) { if (run === generation) { ++generation; running = false; progress = e.message; } }
+    finally { if (run === generation) { running = false; } }
   }
 })();
