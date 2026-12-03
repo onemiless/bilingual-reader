@@ -5,8 +5,8 @@ options:
 settings:
   CODE_SIGN_STYLE: Automatic
   CODE_SIGN_IDENTITY: Apple Development
-  CURRENT_PROJECT_VERSION: 14
-  MARKETING_VERSION: 1.9
+  CURRENT_PROJECT_VERSION: 15
+  MARKETING_VERSION: 1.9.1
   SWIFT_VERSION: "5.0"
 targets:
   SafariBilingual:

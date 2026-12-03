@@ -7,7 +7,7 @@ async function vault() {
     request.onerror = () => reject(request.error);
   });
 }
-export async function readKey(provider) {
+async function legacyRead(provider) {
   const db = await vault();
   try {
     return await new Promise((resolve,reject) => {
@@ -17,7 +17,7 @@ export async function readKey(provider) {
     });
   } finally { db.close(); }
 }
-export async function saveKey(provider,value) {
+async function legacyWrite(provider,value) {
   const db = await vault();
   try {
     await new Promise((resolve,reject) => {
@@ -28,4 +28,37 @@ export async function saveKey(provider,value) {
       tx.onabort = () => reject(tx.error);
     });
   } finally { db.close(); }
+}
+
+export const usesKeychain = location.protocol === "safari-web-extension:";
+async function native(action,provider,value) {
+  const result = await browser.runtime.sendNativeMessage("local.mile.SafariBilingual",{action,provider,...(value && {value})});
+  if (!result || result.error) throw Error(result?.error || "钥匙串未响应");
+  return result;
+}
+async function lookup(provider,action) {
+  if (!usesKeychain) return legacyRead(provider);
+  const entry = await native(action,provider);
+  if (entry.saved) return action === "has" ? true : entry.value;
+  const previous = await legacyRead(provider);
+  if (previous) await saveKey(provider,previous);
+  return previous;
+}
+export const readKey = provider => lookup(provider,"get");
+export const hasKey = async provider => Boolean(await lookup(provider,"has"));
+export async function saveKey(provider,value) {
+  if (!usesKeychain) return legacyWrite(provider,value);
+  if (value) {
+    await native("save",provider,value);
+    await legacyWrite(provider,"");
+  } else {
+    await legacyWrite(provider,"");
+    await native("remove",provider);
+  }
+}
+export async function importLegacy(provider,file) {
+  if (file.name !== provider+".enc" || file.size > 16384) throw Error("请选择 "+provider+".enc");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  await native("import",provider,btoa(String.fromCharCode(...bytes)));
+  await legacyWrite(provider,"");
 }

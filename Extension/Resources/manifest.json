@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "双语阅读",
-  "version": "1.9",
+  "version": "1.9.1",
   "permissions": [
-    "storage"
+    "storage", "nativeMessaging"
   ],
   "description": "在网页内用 ChatGPT 或 DeepSeek 翻译正文和选区。",
   "host_permissions": [

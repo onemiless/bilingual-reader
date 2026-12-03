@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>双语阅读 · API 密钥</title>
 <style>:root{color-scheme:light dark;font:16px system-ui}main{max-width:28rem;margin:10vh auto;padding:1rem}label{display:block;margin:1rem 0}input,select,button{font:inherit;padding:.45em}input{max-width:95%;width:22em}</style>
-<main><h1>API 密钥</h1><p>密钥保存在当前浏览器的扩展存储中。翻译时，扩展直接向所选供应商发送文字。</p>
+<main><h1>API 密钥</h1><p>Safari 密钥保存在此 Mac 的钥匙串中，Chrome 使用当前浏览器配置的扩展存储。翻译时，扩展直接向所选供应商发送文字。</p>
 <form><label>供应商 <select id="provider"><option value="openai">OpenAI API</option><option value="deepseek">DeepSeek</option></select></label>
-<label>API Key<br><input id="key" type="password" autocomplete="off" required></label><button>保存密钥</button> <button type="button" id="remove">移除密钥</button></form><p id="status" role="status"></p></main><script type="module" src="options.js"></script></html>
+<label>API Key<br><input id="key" type="password" autocomplete="off" required></label><button>保存密钥</button> <button type="button" id="remove">移除密钥</button></form><section id="legacy" hidden><p>从旧版 Mac 应用迁移时，选择 <code>~/Library/Application Support/SafariBilingual/</code> 中对应的 .enc 文件。</p><label>导入旧密钥 <input id="file" type="file" accept=".enc"></label></section><p id="status" role="status"></p></main><script type="module" src="options.js"></script></html>
