@@ -1,6 +1,6 @@
 # 双语阅读 · Bilingual Reader
 
-macOS 上的 Safari 和 Chrome 网页双语翻译。点击页面内的「翻译」后，译文显示在原文下方。默认英语译为简体中文，支持选区翻译和切换语言。
+macOS 上的 Safari 和 Chrome 网页双语翻译。点击页面内的「翻译」后，译文显示在原文下方。默认自动识别原文并译为简体中文，支持选区翻译和切换语言。
 
 ## 安装
 
@@ -10,6 +10,7 @@ macOS 上的 Safari 和 Chrome 网页双语翻译。点击页面内的「翻译�
 
 ## 供应商
 
+- **OpenAI API**（默认）：在本机应用保存已关联赠送额度的 API 组织的项目密钥。赠送额度用完后可能使用购买余额，详见[官方额度说明](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions)。
 - **ChatGPT**：在本机应用中点「使用 ChatGPT 登录」，按官方授权页面提示允许使用订阅额度。
 - **DeepSeek**：在本机应用中填写并保存 DeepSeek API Key，通过 DeepSeek API 账户计费。
 - 在网页点「供应商与模型」选择服务。浏览器扩展将待译文字交给本机应用，本机应用再向所选供应商发出请求。密钥及登录凭据保存在用户的 Mac 上。

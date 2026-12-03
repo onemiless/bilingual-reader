@@ -3,26 +3,23 @@
   const host = document.createElement("div");
   host.style.cssText = "all:initial!important;position:fixed!important;right:16px!important;bottom:14vh!important;z-index:2147483647!important";
   const ui = host.attachShadow({mode:"closed"});
-  ui.innerHTML = `<style>div{display:grid;justify-items:end;gap:5px;font:14px system-ui}button{font:inherit;padding:7px 12px;border:1px solid #72938d;border-radius:20px;background:#184d45;color:white;cursor:pointer}small:not(:empty){max-width:230px;background:white;color:#183c35;padding:6px;border-radius:6px}</style><div><button type="button">翻译</button><button id="languages" type="button" aria-expanded="false">语言</button><fieldset hidden><legend>翻译语言</legend><label>原文 <select id="from"></select></label><label>译文 <select id="to"></select></label></fieldset><button id="models" type="button">供应商与模型</button><select id="provider" aria-label="翻译供应商" hidden><option value="chatgpt">ChatGPT 订阅</option><option value="deepseek">DeepSeek API</option></select><select id="model" aria-label="翻译模型" hidden></select><small role="status"></small></div>`;
+  ui.innerHTML = `<style>div{display:grid;justify-items:end;gap:5px;font:14px system-ui}button{font:inherit;padding:7px 12px;border:1px solid #72938d;border-radius:20px;background:#184d45;color:white;cursor:pointer}small:not(:empty){max-width:230px;background:white;color:#183c35;padding:6px;border-radius:6px}</style><div><button type="button">翻译</button><button id="languages" type="button" aria-expanded="false">语言</button><fieldset hidden><legend>翻译语言</legend><label>译文 <select id="to"></select></label></fieldset><button id="models" type="button">供应商与模型</button><select id="provider" aria-label="翻译供应商" hidden><option value="openai">OpenAI API</option><option value="chatgpt">ChatGPT 订阅</option><option value="deepseek">DeepSeek API</option></select><select id="model" aria-label="翻译模型" hidden></select><small role="status"></small></div>`;
   document.documentElement.append(host);
   const button = ui.querySelector("button"), status = ui.querySelector("small");
   const picker = ui.querySelector("#model");
-  const from = ui.querySelector("#from"), to = ui.querySelector("#to");
+  const to = ui.querySelector("#to");
   const languages = {en:"英语","zh-CN":"简体中文","zh-TW":"繁体中文",ja:"日语",ko:"韩语",fr:"法语",de:"德语",es:"西班牙语",it:"意大利语",pt:"葡萄牙语",ru:"俄语"};
-  from.add(new Option("自动识别","auto"));
   for (const [code,label] of Object.entries(languages)) {
-    from.add(new Option(label,code));
     to.add(new Option(label,code));
   }
   const languageButton = ui.querySelector("#languages");
-  function showPair(source,target) {
-    from.value = source;
+  function showTarget(target) {
     to.value = target;
-    languageButton.textContent = (languages[source] || "自动识别")+" → "+languages[target];
+    languageButton.textContent =  "自动识别 → "+languages[target];
   }
   const loadPair = async () => {
-    const {source = "en",target = "zh-CN"} = await extension.storage.local.get(["source","target"]);
-    showPair(source,target);
+    const {target = "zh-CN"} = await extension.storage.local.get("target");
+    showTarget(target);
   };
   loadPair();
   languageButton.onclick = async () => {
@@ -31,13 +28,11 @@
     panel.hidden = !panel.hidden;
     languageButton.setAttribute("aria-expanded",String(!panel.hidden));
   };
-  async function savePair(event) {
-    if (from.value === to.value) {
-      if (event.target === to) from.value = "auto";
-      else to.value = from.value === "en" ? "zh-CN" : "en";
-    }
-    await extension.storage.local.set({source:from.value,target:to.value});
-    showPair(from.value,to.value);
+  to.onchange = async () => {
+    await extension.storage.local.set({target:to.value});
+    showTarget(to.value);
+    ui.querySelector("fieldset").hidden = true;
+    languageButton.setAttribute("aria-expanded","false");
     if (running || rendered.size) {
       ++generation;
       running = false;
@@ -46,41 +41,49 @@
       update();
     }
     status.textContent = "已保存语言，点击翻译生效";
-  }
-  from.onchange = to.onchange = savePair;
+  };
   const providerPicker = ui.querySelector("#provider");
+  const modelsButton = ui.querySelector("#models");
+  const modelKeys = {openai:"openaiModel",chatgpt:"model",deepseek:"deepseekModel"};
+  function closeModels() {
+    providerPicker.hidden = picker.hidden = true;
+    modelsButton.setAttribute("aria-expanded","false");
+    status.textContent = "";
+  }
   async function showModels() {
     const provider = providerPicker.value;
     picker.hidden = true;
     try {
       status.textContent = "正在读取模型…";
       const reply = await extension.runtime.sendMessage({action:"models",provider});
-      if (providerPicker.value !== provider) return;
+      if (providerPicker.hidden || providerPicker.value !== provider) return;
       if (reply.error) throw Error(reply.error);
       if (!reply.models.length) throw Error("当前账号没有可用模型。");
       picker.replaceChildren(new Option("自动选择", ""), ...reply.models.map(m => new Option(m.displayName || m.slug, m.slug)));
-      const key = provider === "chatgpt" ? "model" : "deepseekModel";
+      const key = modelKeys[provider];
       const saved = await extension.storage.local.get(key);
       picker.value = reply.models.some(m => m.slug === saved[key]) ? saved[key] : "";
       picker.hidden = false;
       status.textContent = "";
     } catch (e) {status.textContent = e.message;}
   }
-  ui.querySelector("#models").onclick = async event => {
+  modelsButton.onclick = async event => {
     if (!event.isTrusted) return;
-    const {provider = "chatgpt"} = await extension.storage.local.get("provider");
+    if (!providerPicker.hidden) { closeModels(); return; }
+    const {provider = "openai"} = await extension.storage.local.get("provider");
     providerPicker.value = provider;
     providerPicker.hidden = false;
+    modelsButton.setAttribute("aria-expanded","true");
     await showModels();
   };
   providerPicker.onchange = async () => {
     await extension.storage.local.set({provider:providerPicker.value});
-    await showModels();
+    closeModels();
   };
   picker.onchange = async () => {
-    const key = providerPicker.value === "chatgpt" ? "model" : "deepseekModel";
+    const key = modelKeys[providerPicker.value];
     await extension.storage.local.set({[key]:picker.value});
-    status.textContent = "已保存模型，下次翻译生效";
+    closeModels();
   };
   const swatch = document.createElement("canvas");
   swatch.width = swatch.height = 1;
@@ -117,6 +120,7 @@
     return background > 0.179 ? "#000" : "#fff";
   }
   const rendered = new Map();
+  const translations = new Map();
   let generation = 0, running = false;
   const selectionText = () => window.getSelection()?.toString().trim();
   function update() {
@@ -191,12 +195,13 @@
     running = true;
     update();
     try {
-      const {provider = "chatgpt",model:chatModel = "",deepseekModel = "",source:fromLang = "en",target:toLang = "zh-CN"} = await extension.storage.local.get(["provider","deepseekModel","model","source","target"]);
-      const model = provider === "deepseek" ? deepseekModel : chatModel;
-      showPair(fromLang,toLang);
+      const settings = await extension.storage.local.get(["provider",...Object.values(modelKeys),"target"]);
+      const {provider = "openai",target:toLang = "zh-CN"} = settings;
+      const model = settings[modelKeys[provider]] || "";
+      showTarget(toLang);
       let done = 0;
       let next = 0;
-      function requestBatch() {
+      async function requestBatch() {
         const batch = [];
         let size = 0;
         for (const [,text] of targets.slice(next,next+(next === 0 ? 4 : 20))) {
@@ -209,34 +214,49 @@
           return Promise.resolve({error:"单段文字过长，请选中一部分翻译。"});
         }
         next += batch.length;
-        return extension.runtime.sendMessage({action:"translate",parts:batch,provider,model,source:fromLang,target:toLang})
-          .catch(error => ({error:error.message}));
+        const keyFor = text => JSON.stringify([provider,model,toLang,text]);
+        const results = new Map(batch.map(text => [text,translations.get(keyFor(text))]));
+        const missing = [...results.keys()].filter(text => results.get(text) === undefined);
+        if (missing.length) {
+          const reply = await extension.runtime.sendMessage({action:"translate",parts:missing,provider,model,source:"auto",target:toLang})
+            .catch(error => ({error:error.message}));
+          if (reply.error) return reply;
+          missing.forEach((original,i) => {
+            results.set(original,reply.translations[i]);
+            const key = keyFor(original);
+            translations.set(key,reply.translations[i]);
+            if (translations.size > 512) translations.delete(translations.keys().next().value);
+          });
+        }
+        return {translations:batch.map(text => results.get(text))};
       }
-      let pending = requestBatch();
-      while (done < targets.length) {
-        const current = pending;
-        if (next < targets.length) pending = requestBatch();
-        status.textContent = `正在翻译 · ${done}/${targets.length}`;
-        const reply = await current;
-        if (run !== generation) return;
-        if (reply.error) throw Error(reply.error);
-        for (const text of reply.translations) {
-          const [source,original] = targets[done++];
-          if (!source.isConnected || text.trim() === original.trim()) continue;
-          rendered.get(source)?.remove();
-          const node = document.createElement("div");
-          node.lang = toLang;
-          node.translate = false;
-          node.style.cssText = "margin:.35em 0 .8em;padding-inline-start:.7em;border-inline-start:2px solid #71988a;white-space:pre-line;font:inherit";
-          node.textContent = text;
-          source.after(node);
-          node.style.setProperty("color",translationColor(source,node),"important");
-          node.style.setProperty("-webkit-text-fill-color","currentColor","important");
-          rendered.set(source,node);
+      async function translateBatches() {
+        while (next < targets.length && run === generation) {
+          let index = next;
+          status.textContent = `正在翻译 · ${done}/${targets.length}`;
+          const reply = await requestBatch();
+          if (run !== generation) return;
+          if (reply.error) throw Error(reply.error);
+          for (const text of reply.translations) {
+            const [source,original] = targets[index++];
+            done++;
+            if (!source.isConnected || text.trim() === original.trim()) continue;
+            rendered.get(source)?.remove();
+            const node = document.createElement("div");
+            node.lang = toLang;
+            node.translate = false;
+            node.style.cssText = "margin:.35em 0 .8em;padding-inline-start:.7em;border-inline-start:2px solid #71988a;white-space:pre-line;font:inherit";
+            node.textContent = text;
+            source.after(node);
+            node.style.setProperty("color",translationColor(source,node),"important");
+            node.style.setProperty("-webkit-text-fill-color","currentColor","important");
+            rendered.set(source,node);
+          }
         }
       }
-      status.textContent = "";
-    } catch (e) { if (run === generation) status.textContent = e.message; }
+      await Promise.all([translateBatches(),translateBatches()]);
+      if (run === generation) status.textContent = "";
+    } catch (e) { if (run === generation) { ++generation; running = false; update(); status.textContent = e.message; } }
     finally { if (run === generation) { running = false; update(); } }
   }
 })();
